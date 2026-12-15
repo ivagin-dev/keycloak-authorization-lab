@@ -1,0 +1,57 @@
+name: guap-kc
+x-keycloak: &kc
+  image: quay.io/keycloak/keycloak:26.4.7
+  environment:
+    KC_DB: postgres
+    KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+    KC_DB_USERNAME: keycloak
+    KC_DB_PASSWORD: local-kc
+    KC_HOSTNAME: http://localhost:8180/auth
+    KC_HTTP_RELATIVE_PATH: /auth
+    KC_HTTP_ENABLED: "true"
+    KC_CACHE: ispn
+    KC_CACHE_STACK: jdbc-ping
+    KC_HEALTH_ENABLED: "true"
+    JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx768m"
+  healthcheck:
+    test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9000 && printf \"GET /auth/health/ready HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
+    interval: 5s
+    timeout: 4s
+    retries: 48
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: local-kc
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -h localhost"]
+      interval: 3s
+      retries: 25
+  kc1:
+    <<: *kc
+    command: start --import-realm
+    volumes: ["./university-realm.json:/opt/keycloak/data/import/university-realm.json:ro"]
+    depends_on:
+      db: {condition: service_healthy}
+  kc2:
+    <<: *kc
+    command: start
+    depends_on:
+      kc1: {condition: service_healthy}
+  api:
+    build: ./api
+    depends_on:
+      db: {condition: service_healthy}
+  web:
+    build: ./web
+    depends_on:
+      api: {condition: service_started}
+      kc2: {condition: service_healthy}
+    ports: ["127.0.0.1:8180:80"]
+volumes:
+  pg:

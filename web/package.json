@@ -1,0 +1,16 @@
+{
+  "name": "guap-ui",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck main.tsx && vite build"
+  },
+  "dependencies": {
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "@types/react": "19.1.9",
+    "@types/react-dom": "19.1.7",
+    "typescript": "5.8.3",
+    "vite": "6.4.3",
+    "keycloak-js": "26.2.0"
+  }
+}
