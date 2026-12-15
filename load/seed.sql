@@ -15,14 +15,14 @@ CREATE TEMP TABLE fixture AS
 
 -- Reuse the synthetic student fixture, including its password policy and role mappings.
 INSERT INTO user_entity
- SELECT (jsonb_populate_record(NULL::user_entity, to_jsonb(s) ||
+ SELECT x.* FROM source_student s CROSS JOIN fixture f
+ CROSS JOIN LATERAL jsonb_populate_record(NULL::user_entity, to_jsonb(s) ||
    jsonb_build_object('id', f.uid, 'username', f.uname, 'email', f.uname || '@example.org',
-                      'email_constraint', f.uname || '@example.org'))).*
- FROM source_student s CROSS JOIN fixture f;
+                      'email_constraint', f.uname || '@example.org')) AS x;
 INSERT INTO credential
- SELECT (jsonb_populate_record(NULL::credential, to_jsonb(c) ||
-   jsonb_build_object('id', gen_random_uuid()::text, 'user_id', f.uid))).*
- FROM credential c JOIN source_student s ON s.id=c.user_id CROSS JOIN fixture f
+ SELECT x.* FROM credential c JOIN source_student s ON s.id=c.user_id CROSS JOIN fixture f
+ CROSS JOIN LATERAL jsonb_populate_record(NULL::credential, to_jsonb(c) ||
+   jsonb_build_object('id', gen_random_uuid()::text, 'user_id', f.uid)) AS x
  WHERE c.type='password';
 INSERT INTO user_role_mapping (user_id,role_id)
  SELECT f.uid,m.role_id FROM user_role_mapping m JOIN source_student s ON s.id=m.user_id CROSS JOIN fixture f;

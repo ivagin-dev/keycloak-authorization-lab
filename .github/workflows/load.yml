@@ -15,6 +15,10 @@ jobs:
       - run: pip install aiohttp pyjwt cryptography
       - name: Prepare 100000 test accounts and verify PKCE
         run: bash load/prepare.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke
+          path: results/*.json
       - name: Establish 20000 sessions
         run: python -u load/run.py warm
       - uses: actions/upload-artifact@v4

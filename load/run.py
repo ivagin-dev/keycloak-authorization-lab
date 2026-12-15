@@ -16,6 +16,7 @@ import sys
 import time
 from urllib.parse import urlsplit, parse_qs
 
+from yarl import URL
 import aiohttp
 import jwt
 
@@ -57,16 +58,25 @@ def percentiles(items):
 async def request(client, method, url, stage, expected=200, **opts):
     if not url.startswith(OIDC) and not url.startswith(ISS + '/login-actions/'):
         raise Problem('unexpected_form_origin')
-    async with client.request(method, url, allow_redirects=False, **opts) as response:
+    async with client.request(method, URL(url, encoded=True), allow_redirects=False, **opts) as response:
         body = await response.text()
+        if PHASE=='smoke':
+            print(stage,response.status,'cookies present',sorted(client.cookie_jar.filter_cookies(URL(OIDC)).keys()))
         if response.status != expected:
+            if PHASE=='smoke':
+                for label in ('Cookie not found', 'Invalid username', 'Invalid parameter', 'expired', 'Invalid code',
+                              'Session not active', 'Unexpected error', 'Invalid redirect', 'Invalid state',
+                              'Session not found', 'restart login','invalid_request'):
+                    if label.lower() in body.lower():
+                        print('Keycloak message:',label)
             raise Problem(stage + '_http_' + str(response.status))
         return response.headers.get('Location', '') if expected == 302 else body
 
 
 async def perform(index, refresh, pool):
-    name = 'lab%06d' % index
+    name = 'lab%06d' % index if index else 'student'
     async with aiohttp.ClientSession(connector=pool, connector_owner=False,
+            cookie_jar=aiohttp.CookieJar(treat_as_secure_origin=BASE),
             trust_env=False, timeout=aiohttp.ClientTimeout(total=25)) as client:
         if refresh:
             if index not in tokens:
@@ -83,7 +93,8 @@ async def perform(index, refresh, pool):
             if not match:
                 raise Problem('no_form')
             callback = await request(client, 'POST', html.unescape(match[1]), 'form', 302,
-                                     data=dict(username=name, password='Demo-Lab26!'))
+                                     headers={'Origin':BASE, 'Referer':BASE+'/'},
+                                     data=dict(username=name, password='Demo-Lab26!', credentialId=''))
             query = parse_qs(urlsplit(callback).query)
             if not callback.startswith(BASE+'/?') or query.get('state') != [state] or 'code' not in query:
                 raise Problem('callback')
@@ -180,6 +191,8 @@ async def main():
     mon = asyncio.create_task(monitor())
     async with aiohttp.TCPConnector(limit=80) as pool:
         if PHASE == 'smoke':
+            await operation(0,False,pool)
+            await operation(0,True,pool)
             await operation(100000,False,pool)
             await operation(100000,True,pool)
         elif PHASE == 'peak':
