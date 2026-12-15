@@ -1,0 +1,42 @@
+name: Keycloak load
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: keycloak-isolated-test
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    env:
+      COMPOSE_FILE: compose.yaml:load/compose.yaml
+      COMPOSE_PROJECT_NAME: guap-load
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install aiohttp pyjwt cryptography
+      - name: Prepare 100000 test accounts and verify PKCE
+        run: bash load/prepare.sh
+      - name: Establish 20000 sessions
+        run: python -u load/run.py warm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warm
+          path: results/*.json
+      - name: Ten minutes at 10000 new logins and 40000 refreshes
+        run: python -u load/run.py peak
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peak
+          path: results/*.json
+      - name: Exercise remaining 70000 users
+        run: python -u load/run.py remaining
+      - name: Summarize
+        run: python -u load/run.py summary
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: measurements
+          path: results/*.json
+      - if: always()
+        run: |
+          docker compose ps -a
+          docker compose down -v

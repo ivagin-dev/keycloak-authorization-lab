@@ -1,0 +1,10 @@
+services:
+  web:
+    volumes:
+      - ./load/no-access.conf:/etc/nginx/conf.d/00-silent.conf:ro
+  kc1:
+    environment:
+      KC_METRICS_ENABLED: "true"
+  kc2:
+    environment:
+      KC_METRICS_ENABLED: "true"
