@@ -1,0 +1,84 @@
+{
+  "phase": "smoke",
+  "elapsed_s": 2.664,
+  "attempted": {
+    "login": 2,
+    "refresh": 2
+  },
+  "failures": {},
+  "login": {
+    "ok": 2,
+    "median_ms": 843.24,
+    "p95_ms": 1716.28,
+    "p99_ms": 1716.28,
+    "maximum_ms": 1716.28,
+    "mean_ms": 1279.76
+  },
+  "refresh": {
+    "ok": 2,
+    "median_ms": 42.05,
+    "p95_ms": 62.26,
+    "p99_ms": 62.26,
+    "maximum_ms": 62.26,
+    "mean_ms": 52.16
+  },
+  "start_delay": {
+    "ok": 0
+  },
+  "unique_logins": 2,
+  "resources": {
+    "kc1": {
+      "mean_cpu": 1.238,
+      "max_mib": 539.4
+    },
+    "kc2": {
+      "mean_cpu": 0.817,
+      "max_mib": 532.0
+    },
+    "db": {
+      "mean_cpu": 0.069,
+      "max_mib": 174.1
+    },
+    "web": {
+      "mean_cpu": 0.002,
+      "max_mib": 5.59
+    }
+  },
+  "completed_by_600s": {
+    "login": 2,
+    "refresh": 2
+  },
+  "minutes": [
+    {
+      "login": 2,
+      "refresh": 2
+    }
+  ],
+  "docker_stats": [
+    [
+      0.0,
+      {
+        "web": [
+          0.0021,
+          5.59
+        ],
+        "api": [
+          0.0547,
+          42.13
+        ],
+        "kc2": [
+          0.8168000000000001,
+          532.0
+        ],
+        "kc1": [
+          1.2376,
+          539.4
+        ],
+        "db": [
+          0.0689,
+          174.1
+        ]
+      }
+    ]
+  ]
+}
