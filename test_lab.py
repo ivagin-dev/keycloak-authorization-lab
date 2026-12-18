@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import time
 import subprocess
 import requests
@@ -28,7 +30,10 @@ compose('logs','kc2')
 
 
 def login(name):
-    page = browser.new_page()
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    if name == 'teacher':
+        global teacher_page
+        teacher_page = page
     page.goto(base)
     page.locator('#username').fill(name)
     page.locator('#password').fill('Demo-Lab26!')
@@ -52,6 +57,23 @@ with sync_playwright() as pw:
     assert requests.delete(item, headers=teacher).status_code == 403
     assert r.json() in requests.get(api, headers=student).json()
     print('PASSED 401 403 201 403 200')
+    # Only the test realm, demo feed and service list are included in the evidence.
+    compose('ps', '--format', 'table {{.Service}}\\t{{.Status}}')
+    messages = [
+        'В пятницу в 16:00 состоится консультация по облачным приложениям.',
+        'Защита лабораторных работ пройдёт во вторник в аудитории 305.',
+        'Материалы к практикуму доступны в электронном курсе.',
+    ]
+    for message in messages:
+        teacher_page.get_by_placeholder('Текст объявления').fill(message)
+        teacher_page.get_by_role('button', name='Опубликовать').click()
+        teacher_page.get_by_text(message, exact=True).wait_for()
+    teacher_page.locator('article').nth(3).wait_for()
+    image = teacher_page.screenshot(animations='disabled')
+    print('Portal SHA256', hashlib.sha256(image).hexdigest())
+    # Emit only the portal viewport, without credentials, headers or browser chrome.
+    for index in range(0, len(image), 3000):
+        print('Portal PNG', index, base64.b64encode(image[index:index+3000]).decode('ascii'))
     compose('stop','kc1')
     try:
         admin = login('admin')
